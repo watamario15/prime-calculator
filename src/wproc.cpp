@@ -15,8 +15,7 @@ LRESULT CALLBACK wndProc(HWND hWnd, unsigned uMsg, WPARAM wParam, LPARAM lParam)
     HANDLE_MSG(hWnd, WM_SIZE, msg::onSize);                // On window size change
     HANDLE_MSG(hWnd, WM_PAINT, msg::onPaint);              // On window repaint request
     HANDLE_MSG(hWnd, WM_COMMAND, msg::onCommand);          // On user interrtuption
-    HANDLE_MSG(hWnd, WM_CTLCOLOREDIT, msg::onCtlColor);    // Color for enabled edit controls
-    HANDLE_MSG(hWnd, WM_CTLCOLORSTATIC, msg::onCtlColor);  // Color for disabled edit controls
+    HANDLE_MSG(hWnd, WM_CTLCOLORSTATIC, msg::onCtlColorStatic);  // Color for disabled edit controls
     HANDLE_MSG(hWnd, WM_DESTROY, msg::onDestroy);          // On application exit
 
 #ifndef UNDER_CE
@@ -57,7 +56,7 @@ LRESULT CALLBACK wndProc(HWND hWnd, unsigned uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDE_CANNOTWRITEFILE:  // Couldn't write on the output file
           MessageBoxW(hWnd, app::wcMes[IDS_EWRITE], app::wcMes[IDS_ERROR], MB_OK | MB_ICONWARNING);
-          ui::appendOutput(app::wcMes[IDS_OUT_TITLE]);
+          ui::appendOutput(app::wcMes[IDS_EWRITE_OUT]);
       }
 
       // Sets the default window title on failure (all nonzero exit codes are error)

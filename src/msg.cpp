@@ -8,10 +8,10 @@
 #endif
 
 namespace msg {
-static HDC hMemDC;  // Handle of a memory device context for double buffering
+static HDC hMemDC;              // Handle of a memory device context (for double buffering)
+static HBITMAP hBitmap = NULL;  // Handle of a bitmap (for double buffering)
 static HFONT hFmes = NULL, hFbtn = NULL, hFedi = NULL;
-static HBRUSH hBshSys, BGDark;
-static HPEN hPenSys;
+static HBRUSH BGDark;
 static int buttonX, buttonY, CmdBar_Height = 0;
 static struct wproc::editorprops_t edit0Props, edit1Props, edit2Props;
 
@@ -58,8 +58,6 @@ BOOL onCreate(HWND hWnd, CREATESTRUCTW *lpCreateStruct) {
   EnableMenuItem(app::hMenu, IDM_OPT_OUTFILE, MF_BYCOMMAND | MF_GRAYED);  // Same here
 
   hMemDC = CreateCompatibleDC(NULL);
-  hBshSys = GetSysColorBrush(COLOR_BTNFACE);
-  hPenSys = CreatePen(PS_SOLID, 1, GetSysColor(COLOR_BTNFACE));
   BGDark = CreateSolidBrush(0x3f3936);
 
   // Using a dummy position and size here as we will set the actual value at `onSize`.
@@ -69,7 +67,7 @@ BOOL onCreate(HWND hWnd, CREATESTRUCTW *lpCreateStruct) {
                       0, 0, hWnd, (HMENU)IDC_EDIT_IN1, lpCreateStruct->hInstance, NULL);
   if (!app::hEdi0) {
     util::messageBox(hWnd, app::hInst, app::wcMes[IDS_ECRTWND], app::wcMes[IDS_ERROR], MB_OK | MB_ICONERROR);
-    return 1;
+    return FALSE;
   }
   SendMessageW(app::hEdi0, EM_SETLIMITTEXT, (WPARAM)(MAX_INPUT_LENGTH - 1), 0);
   edit0Props.defProc = (WNDPROC)mySetWindowLongW(app::hEdi0, GWL_WNDPROC, (LONG_PTR)wproc::inputProc);  // Subclassing
@@ -86,7 +84,7 @@ BOOL onCreate(HWND hWnd, CREATESTRUCTW *lpCreateStruct) {
       0, hWnd, (HMENU)IDC_EDIT_OUT, lpCreateStruct->hInstance, NULL);
   if (!app::hEdiOut) {
     util::messageBox(hWnd, app::hInst, app::wcMes[IDS_ECRTWND], app::wcMes[IDS_ERROR], MB_OK | MB_ICONERROR);
-    return 1;
+    return FALSE;
   }
   SendMessageW(app::hEdiOut, EM_SETLIMITTEXT, (WPARAM)(MAX_OUTPUT_BUFFER - 1), 0);
 
@@ -176,13 +174,9 @@ BOOL onCreate(HWND hWnd, CREATESTRUCTW *lpCreateStruct) {
   return TRUE;
 }
 
-void onClose(HWND hWnd) {
-  DeleteObject(hPenSys);
-  DeleteObject(BGDark);
-  DestroyWindow(hWnd);
-}
+void onClose(HWND hWnd) { DestroyWindow(hWnd); }
 
-HBRUSH onCtlColor(HWND hWnd, HDC hdc, HWND hWndChild, int type) {
+HBRUSH onCtlColorStatic(HWND hWnd, HDC hdc, HWND hWndChild, int type) {
   UNREFERENCED_PARAMETER(hWnd);
   UNREFERENCED_PARAMETER(hWndChild);
   UNREFERENCED_PARAMETER(type);
@@ -205,8 +199,8 @@ void onSize(HWND hWnd, unsigned state, int cx, int cy) {
 
   int scrx, scry;
   RECT rect;
-  LOGFONTW rLogfont;              // Font configuration
-  static HBITMAP hBitmap = NULL;  // Handle of a bitmap, which is used for double buffering
+  LOGFONTW rLogfont;  // Font configuration
+  memset(&rLogfont, 0, sizeof(LOGFONT));
 
   GetClientRect(hWnd, &rect);
   scrx = rect.right;
@@ -269,8 +263,7 @@ void onSize(HWND hWnd, unsigned state, int cx, int cy) {
   lstrcpyW(rLogfont.lfFaceName, L"MS Shell Dlg");
   rLogfont.lfQuality = DEFAULT_QUALITY;
 #endif
-  if (hFbtn) DeleteObject(hFbtn);
-  hFbtn = CreateFontIndirectW(&rLogfont);
+  HFONT hFbtn_new = CreateFontIndirectW(&rLogfont);
 
   // Font for the output box
   if (20 * scrx / 700 < 20 * scry / 400) {
@@ -300,31 +293,34 @@ void onSize(HWND hWnd, unsigned state, int cx, int cy) {
   lstrcpyW(rLogfont.lfFaceName, L"MS Shell Dlg");
   rLogfont.lfQuality = DEFAULT_QUALITY;
 #endif
-  if (hFedi) DeleteObject(hFedi);
-  hFedi = CreateFontIndirectW(&rLogfont);
+  HFONT hFedi_new = CreateFontIndirectW(&rLogfont);
 
   // Apply the new fonts
-  SendMessageW(app::hBtnOK, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtnAbort, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtnClear, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtn0, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtn1, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtn2, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtn3, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtn4, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtn5, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtn6, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtn7, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtn8, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtn9, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtnBS, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hBtnCE, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hEdi0, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-  SendMessageW(app::hEdiOut, WM_SETFONT, (WPARAM)hFedi, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtnOK, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtnAbort, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtnClear, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtn0, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtn1, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtn2, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtn3, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtn4, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtn5, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtn6, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtn7, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtn8, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtn9, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtnBS, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hBtnCE, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hEdi0, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+  SendMessageW(app::hEdiOut, WM_SETFONT, (WPARAM)hFedi_new, MAKELPARAM(FALSE, 0));
   if (app::mode == app::MODE_PE) {
-    SendMessageW(app::hEdi1, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
-    SendMessageW(app::hEdi2, WM_SETFONT, (WPARAM)hFbtn, MAKELPARAM(FALSE, 0));
+    SendMessageW(app::hEdi1, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
+    SendMessageW(app::hEdi2, WM_SETFONT, (WPARAM)hFbtn_new, MAKELPARAM(FALSE, 0));
   }
+  if (hFbtn) DeleteObject(hFbtn);
+  hFbtn = hFbtn_new;
+  if (hFedi) DeleteObject(hFedi);
+  hFedi = hFedi_new;
 
   // Move and resize controls
 #ifdef UNDER_CE
@@ -375,16 +371,17 @@ void onSize(HWND hWnd, unsigned state, int cx, int cy) {
                scry * 13 / 20 - buttonY - CmdBar_Height, TRUE);
   }
 
-  if (hBitmap) DeleteObject(hBitmap);  // Deletes the previous bitmap
   HDC hdc = GetDC(hWnd);
-  hBitmap = CreateCompatibleBitmap(hdc, rect.right, rect.bottom);
-  if (!hBitmap) {  // Creates a bitmap with the new size
+  HBITMAP hBitmap_new = CreateCompatibleBitmap(hdc, rect.right, rect.bottom);
+  ReleaseDC(hWnd, hdc);
+  if (!hBitmap_new) {  // Creates a bitmap with the new size
     util::messageBox(hWnd, app::hInst, app::wcMes[IDS_ESCRBUF], app::wcMes[IDS_ERROR], MB_OK | MB_ICONERROR);
     PostQuitMessage(1);
     return;
   }
-  ReleaseDC(hWnd, hdc);
-  SelectObject(hMemDC, hBitmap);  // Set the new bitmap to the memory device context
+  SelectObject(hMemDC, hBitmap_new);   // Set the new bitmap to the memory device context
+  if (hBitmap) DeleteObject(hBitmap);  // Deletes the previous bitmap
+  hBitmap = hBitmap_new;
 
   redraw(hWnd);  // Repaint with new size
 }
@@ -401,11 +398,9 @@ void onPaint(HWND hWnd) {
 }
 
 void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
-  UNREFERENCED_PARAMETER(codeNotify);
-
   if (hWndCtl == app::hEdi0 || hWndCtl == app::hEdiOut ||
       (app::mode == app::MODE_PE && (hWndCtl == app::hEdi1 || hWndCtl == app::hEdi2))) {
-    app::hFocused = hWndCtl;
+    if (codeNotify == EN_SETFOCUS) app::hFocused = hWndCtl;
   } else {
     SetFocus(app::hFocused);
   }
@@ -452,18 +447,8 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
         break;
       }
 
-      // File creation (overwrite if exists)
-      HANDLE hFile =
-          CreateFileW(ofn->lpstrFile, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-      if (hFile == INVALID_HANDLE_VALUE) {
-        util::messageBox(hWnd, app::hInst, app::wcMes[IDS_EOPEN], app::wcMes[IDS_ERROR], MB_OK | MB_ICONWARNING);
-        HeapFree(hHeap, 0, ofn->lpstrFile);
-        HeapFree(hHeap, 0, ofn);
-        break;
-      }
-
-      int editlen = GetWindowTextLengthW(app::hEdiOut) + 1;  // Includes a null terminator
-      wchar_t *wcEdit = (wchar_t *)HeapAlloc(hHeap, 0, editlen * sizeof(wchar_t));
+      int editLen = GetWindowTextLengthW(app::hEdiOut) + 1;  // Includes a null terminator
+      wchar_t *wcEdit = (wchar_t *)HeapAlloc(hHeap, 0, editLen * sizeof(wchar_t));
       if (!wcEdit) {
         util::messageBox(hWnd, app::hInst, app::wcMes[IDS_EALLOC], app::wcMes[IDS_ERROR], MB_OK | MB_ICONWARNING);
         HeapFree(hHeap, 0, ofn->lpstrFile);
@@ -471,11 +456,11 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
         break;
       }
 
-      GetWindowTextW(app::hEdiOut, wcEdit, editlen);  // Gets the content of the output box
+      GetWindowTextW(app::hEdiOut, wcEdit, editLen);  // Gets the content of the output box
 
-      int mblen = WideCharToMultiByte(app::charset == IDM_OPT_CHARSET_SJIS ? 932 : 65001, 0, wcEdit, editlen, NULL, 0,
+      int mbLen = WideCharToMultiByte(app::charset == IDM_OPT_CHARSET_SJIS ? 932 : 65001, 0, wcEdit, editLen, NULL, 0,
                                       NULL, NULL);
-      char *mbEdit = (char *)HeapAlloc(hHeap, 0, mblen * sizeof(char));
+      char *mbEdit = (char *)HeapAlloc(hHeap, 0, mbLen * sizeof(char));
       if (!mbEdit) {
         util::messageBox(hWnd, app::hInst, app::wcMes[IDS_EALLOC], app::wcMes[IDS_ERROR], MB_OK | MB_ICONWARNING);
         HeapFree(hHeap, 0, ofn->lpstrFile);
@@ -484,11 +469,23 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
         break;
       }
 
-      DWORD dwTemp;
-      WideCharToMultiByte(app::charset == IDM_OPT_CHARSET_SJIS ? 932 : 65001, 0, wcEdit, editlen, mbEdit, mblen, NULL,
-                          NULL);
+      // File creation (overwrite if exists)
+      HANDLE hFile =
+          CreateFileW(ofn->lpstrFile, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+      if (hFile == INVALID_HANDLE_VALUE) {
+        util::messageBox(hWnd, app::hInst, app::wcMes[IDS_EOPEN], app::wcMes[IDS_ERROR], MB_OK | MB_ICONWARNING);
+        HeapFree(hHeap, 0, ofn->lpstrFile);
+        HeapFree(hHeap, 0, ofn);
+        HeapFree(hHeap, 0, wcEdit);
+        HeapFree(hHeap, 0, mbEdit);
+        break;
+      }
 
-      if (WriteFile(hFile, mbEdit, (mblen - 1) * sizeof(char), &dwTemp, NULL)) {
+      DWORD dwTemp;
+      WideCharToMultiByte(app::charset == IDM_OPT_CHARSET_SJIS ? 932 : 65001, 0, wcEdit, editLen, mbEdit, mbLen, NULL,
+                          NULL);
+      if (mbLen > 0) mbLen = (mbLen - 1) * sizeof(char);
+      if (WriteFile(hFile, mbEdit, mbLen, &dwTemp, NULL)) {
         util::messageBox(hWnd, app::hInst, app::wcMes[IDS_FILEDONE], app::wcMes[IDS_INFO], MB_OK | MB_ICONINFORMATION);
       } else {
         util::messageBox(hWnd, app::hInst, app::wcMes[IDS_EWRITE], app::wcMes[IDS_ERROR], MB_OK | MB_ICONWARNING);
@@ -524,9 +521,9 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
 
     case IDC_BUTTON_BS: {
       if (app::hFocused == app::hEdiOut) break;
-      LRESULT editlen = SendMessageW(app::hFocused, EM_GETSEL, 0, 0);
-      if (LOWORD(editlen) == HIWORD(editlen)) {
-        SendMessageW(app::hFocused, EM_SETSEL, LOWORD(editlen) - 1, LOWORD(editlen));
+      LRESULT editLen = SendMessageW(app::hFocused, EM_GETSEL, 0, 0);
+      if (LOWORD(editLen) == HIWORD(editLen)) {
+        SendMessageW(app::hFocused, EM_SETSEL, LOWORD(editLen) - 1, LOWORD(editLen));
         SendMessageW(app::hFocused, EM_REPLACESEL, 0, (WPARAM)L"");
       } else {
         SendMessageW(app::hFocused, EM_REPLACESEL, 0, (WPARAM)L"");
@@ -536,8 +533,8 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
 
     case IDC_BUTTON_CE: {
       if (app::hFocused == app::hEdiOut) break;
-      LRESULT editlen = SendMessageW(app::hFocused, WM_GETTEXTLENGTH, 0, 0);
-      SendMessageW(app::hFocused, EM_SETSEL, 0, editlen);
+      LRESULT editLen = SendMessageW(app::hFocused, WM_GETTEXTLENGTH, 0, 0);
+      SendMessageW(app::hFocused, EM_SETSEL, 0, editLen);
       SendMessageW(app::hFocused, EM_REPLACESEL, 0, (WPARAM)L"");
       break;
     }
@@ -570,7 +567,7 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
 
       CheckMenuRadioItem(app::hMenu, IDM_OPT_PF, IDM_OPT_PE, IDM_OPT_PE, MF_BYCOMMAND);
       EnableMenuItem(app::hMenu, IDM_OPT_CNTONLY, MF_BYCOMMAND | MF_ENABLED);
-      EnableMenuItem(app::hMenu, IDM_OPT_OUTFILE, MF_BYCOMMAND | MF_ENABLED);
+      if (!app::countOnly) EnableMenuItem(app::hMenu, IDM_OPT_OUTFILE, MF_BYCOMMAND | MF_ENABLED);
       EnableMenuItem(app::hMenu, IDM_EDIT_CUT, MF_BYCOMMAND | MF_ENABLED);
       EnableMenuItem(app::hMenu, IDM_EDIT_PASTE, MF_BYCOMMAND | MF_ENABLED);
       SetFocus(app::hEdi0);
@@ -586,8 +583,9 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
       SendMessageW(app::hEdi1, EM_SETLIMITTEXT, (WPARAM)(MAX_INPUT_LENGTH - 1), 0);
 
       app::hEdi2 = CreateWindowExW(  // Input box
-          0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_LEFT | WS_BORDER | ES_NUMBER | ES_AUTOHSCROLL, 0, 0, 0, 0, hWnd,
-          (HMENU)IDC_EDIT_IN3, app::hInst, NULL);
+          0, L"EDIT", L"",
+          WS_CHILD | WS_VISIBLE | ES_LEFT | WS_BORDER | ES_NUMBER | ES_AUTOHSCROLL | (ES_READONLY * app::countOnly), 0,
+          0, 0, 0, hWnd, (HMENU)IDC_EDIT_IN3, app::hInst, NULL);
       if (!app::hEdi2) {
         util::messageBox(hWnd, app::hInst, app::wcMes[IDS_ECRTWND], app::wcMes[IDS_ERROR], MB_OK | MB_ICONERROR);
         PostQuitMessage(1);
@@ -595,14 +593,14 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
       }
       SendMessageW(app::hEdi2, EM_SETLIMITTEXT, (WPARAM)(MAX_INPUT_LENGTH - 1), 0);
 
-      edit0Props.hPrevWnd = app::hEdi2;
+      edit0Props.hPrevWnd = app::countOnly ? app::hEdi1 : app::hEdi2;
       edit1Props.hPrevWnd = app::hEdi0;
       edit2Props.hPrevWnd = app::hEdi1;
       edit0Props.hNextWnd = app::hEdi1;
-      edit1Props.hNextWnd = app::hEdi2;
+      edit1Props.hNextWnd = app::countOnly ? app::hEdi0 : app::hEdi2;
       edit2Props.hNextWnd = app::hEdi0;
       edit0Props.runOnEnter = false;
-      edit1Props.runOnEnter = false;
+      edit1Props.runOnEnter = app::countOnly;
       edit2Props.runOnEnter = true;
       edit1Props.defProc = (WNDPROC)mySetWindowLongW(app::hEdi1, GWL_WNDPROC, (LONG_PTR)wproc::inputProc);
       edit2Props.defProc = (WNDPROC)mySetWindowLongW(app::hEdi2, GWL_WNDPROC, (LONG_PTR)wproc::inputProc);
@@ -625,6 +623,9 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
         SendMessageW(app::hEdi2, EM_SETREADONLY, (WPARAM)TRUE, (LPARAM)NULL);
         app::countOnly = true;
       }
+      edit0Props.hPrevWnd = app::countOnly ? app::hEdi1 : app::hEdi2;
+      edit1Props.hNextWnd = app::countOnly ? app::hEdi0 : app::hEdi2;
+      edit1Props.runOnEnter = app::countOnly;
       break;
 
     case IDM_OPT_OUTFILE:
@@ -750,8 +751,8 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
 
     case IDM_HELP_ABOUT: {
       wchar_t wcTemp[MAX_BUFFER];
-      wsprintfW(wcTemp, L"%s\n\n%s" TEXT(__DATE__) L"\n\n%s", app::wcMes[IDS_ABOUT],
-                app::wcMes[IDS_BUILD], app::wcMes[IDS_COPYRIGHT]);
+      wsprintfW(wcTemp, L"%s\n\n%s" TEXT(__DATE__) L"\n\n%s", app::wcMes[IDS_ABOUT], app::wcMes[IDS_BUILD],
+                app::wcMes[IDS_COPYRIGHT]);
       util::messageBox(hWnd, app::hInst, wcTemp, app::wcMes[IDS_ABOUT_TITLE], MB_OK | MB_ICONINFORMATION);
       break;
     }
@@ -767,6 +768,7 @@ void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify) {
 void redraw(HWND hWnd) {
   int scrx, scry;
   RECT rect;
+  HPEN hPenSys = CreatePen(PS_SOLID, 1, GetSysColor(COLOR_BTNFACE));
 
   GetClientRect(hWnd, &rect);
   scrx = rect.right;
@@ -780,12 +782,12 @@ void redraw(HWND hWnd) {
   if (app::mode == app::MODE_PF) {
     // Label background
     SelectObject(hMemDC, hPenSys);
-    SelectObject(hMemDC, hBshSys);
+    SelectObject(hMemDC, GetSysColorBrush(COLOR_BTNFACE));
     Rectangle(hMemDC, 0, CmdBar_Height, buttonX, CmdBar_Height + buttonY);
 
     // Label notes
     SetBkMode(hMemDC, TRANSPARENT);
-    SetTextColor(hMemDC, RGB(0, 0, 0));
+    SetTextColor(hMemDC, 0x000000);
     SelectObject(hMemDC, hFbtn);
     rect.right = buttonX;
     rect.bottom = CmdBar_Height + buttonY;
@@ -793,14 +795,14 @@ void redraw(HWND hWnd) {
   } else {
     // Label background
     SelectObject(hMemDC, hPenSys);
-    SelectObject(hMemDC, hBshSys);
+    SelectObject(hMemDC, GetSysColorBrush(COLOR_BTNFACE));
     Rectangle(hMemDC, 0, CmdBar_Height, buttonX, CmdBar_Height + buttonY);
     Rectangle(hMemDC, buttonX * 7 / 2, CmdBar_Height, buttonX * 9 / 2, CmdBar_Height + buttonY);
     Rectangle(hMemDC, 0, CmdBar_Height + buttonY, buttonX, CmdBar_Height + buttonY * 2);
 
     // Label notes
     SetBkMode(hMemDC, TRANSPARENT);
-    SetTextColor(hMemDC, RGB(0, 0, 0));
+    SetTextColor(hMemDC, 0x000000);
     SelectObject(hMemDC, hFbtn);
     rect.right = buttonX;
     rect.bottom = CmdBar_Height + buttonY;
@@ -817,8 +819,8 @@ void redraw(HWND hWnd) {
 
   // Central message
   SetBkMode(hMemDC, OPAQUE);
-  SetBkColor(hMemDC, RGB(255, 255, 0));
-  SetTextColor(hMemDC, RGB(0, 0, 255));
+  SetBkColor(hMemDC, 0x00ffff);
+  SetTextColor(hMemDC, 0xff0000);
   SelectObject(hMemDC, hFmes);
   rect.left = 0;
   rect.right = scrx;
@@ -835,6 +837,9 @@ void redraw(HWND hWnd) {
                                                    : IDS_PEMSG],
             -1, &rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
+  SelectObject(hMemDC, GetStockObject(SYSTEM_FONT));
+  SelectObject(hMemDC, GetStockObject(BLACK_PEN));
+  DeleteObject(hPenSys);
   InvalidateRect(hWnd, NULL, FALSE);  // Apply to the actual screen
 }
 }  // namespace msg

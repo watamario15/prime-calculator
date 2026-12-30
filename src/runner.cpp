@@ -147,8 +147,10 @@ static tret_t WINAPI primeEnumerator(void *lpParameter) {
                                 NULL, 0, NULL, NULL);
     WideCharToMultiByte(app::charset == IDM_OPT_CHARSET_SJIS ? 932 : 65001, 0, app::wcMes[IDS_PFRESULT], -1, mbStr,
                         mbLen, NULL, NULL);
-    if (!WriteFile(hFile, mbStr, (mbLen - 1) * sizeof(char), &dwTemp, NULL)) {
+    if (mbLen > 0) mbLen = (mbLen - 1) * sizeof(char);
+    if (!WriteFile(hFile, mbStr, mbLen, &dwTemp, NULL)) {
       PostMessageW(app::hWnd, WM_APP_THREADEND, 0, 0);
+      CloseHandle(hFile);
       return IDE_CANNOTWRITEFILE;
     }
     ui::appendOutput(app::wcMes[IDS_RUNFILE]);
@@ -231,7 +233,7 @@ static tret_t WINAPI primeEnumerator(void *lpParameter) {
 }
 
 void begin() {
-  wchar_t wcTemp[MAX_INPUT_LENGTH];
+  wchar_t wcTemp[MAX_INPUT_LENGTH] = {0};
   SendMessageW(app::hEdi0, WM_GETTEXT, MAX_INPUT_LENGTH, (LPARAM)wcTemp);  // Gets input
   num[0] = _wtoi64(wcTemp);
   if (app::mode == app::MODE_PE) {
@@ -242,6 +244,7 @@ void begin() {
   }
 
   // Starts the calculation thread
+  isAborted = false;
   hThread =
       myCreateThread(NULL, 0, app::mode == app::MODE_PF ? runner::primeFactor : runner::primeEnumerator, NULL, 0, NULL);
   if (hThread) {

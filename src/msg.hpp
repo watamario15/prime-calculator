@@ -10,7 +10,7 @@ void onClose(HWND hWnd);
 void onSize(HWND hWnd, unsigned state = 0, int cx = 0, int cy = 0);
 void onPaint(HWND hWnd);
 void onCommand(HWND hWnd, int id, HWND hWndCtl, unsigned codeNotify);
-HBRUSH onCtlColor(HWND hwnd, HDC hdc, HWND hwndChild, int type);
+HBRUSH onCtlColorStatic(HWND hwnd, HDC hdc, HWND hwndChild, int type);
 void onDestroy(HWND hwnd);
 void redraw(HWND hWnd);
 }  // namespace msg

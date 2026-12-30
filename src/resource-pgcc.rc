@@ -6,8 +6,8 @@
 //
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     3, 0, 0, 0
-PRODUCTVERSION  3, 0, 0, 0
+FILEVERSION     3, 1, 0, 0
+PRODUCTVERSION  3, 1, 0, 0
 FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
 FILEFLAGS       0
 FILEOS          VOS_NT_WINDOWS32
@@ -19,12 +19,12 @@ FILETYPE        VFT_APP
     {
       VALUE "CompanyName",      "watamario15\0"
       VALUE "FileDescription",  "Prime Calculator\0"
-      VALUE "FileVersion",      "3\0"
+      VALUE "FileVersion",      "3.1\0"
       VALUE "InternalName",     "prime\0"
       VALUE "LegalCopyright",   "(C) 2018-2026 watamario15\0"
       VALUE "OriginalFilename", "prime.exe\0"
       VALUE "ProductName",      "Prime Calculator\0"
-      VALUE "ProductVersion",   "3\0"
+      VALUE "ProductVersion",   "3.1\0"
     }
   }
   BLOCK "VarFileInfo"
@@ -143,7 +143,7 @@ ResAccel ACCELERATORS
 STRINGTABLE
 {
   IDS_APPNAME "Prime Calculator"
-  IDS_ABOUT "Prime Calculator Ver. 3\012\012\
+  IDS_ABOUT "Prime Calculator Ver. 3.1\012\012\
 Performs calculations related to prime numbers, suporting natural numbers within signed 64-bit integer. This software is licensed under the MIT License."
   IDS_BUILD "Build date: "
   IDS_COPYRIGHT "(C) 2018-2026 watamario15"
@@ -181,7 +181,7 @@ Performs calculations related to prime numbers, suporting natural numbers within
   IDS_EWRITE_OUT "Error: Failed to write on the file.\015\012"
   IDS_RUNFILE "Writing the result on the text file...\015\012"
   IDS_PERESULT "Number of prime numbers: %I64d (Range: Between %I64d and %I64d, Limit: %I64d numbers)"
-  IDS_PEABORT "[Aborted] Number of prime numbers: More than %I64d (Range: Between %I64d and %I64d, Limit: %I64d numbers)"
+  IDS_PEABORT "[Aborted] Number of prime numbers: At least %I64d (Range: Between %I64d and %I64d, Limit: %I64d numbers)"
   IDS_EREGCL "RegisterClassW failed."
   IDS_ECRTWND "CreateWindowExW failed."
   IDS_EALLOC "Failed to allocate memory."
@@ -191,7 +191,7 @@ Performs calculations related to prime numbers, suporting natural numbers within
 
   // Japanese
   IDS_JA_APPNAME "Prime Calculator"
-  IDS_JA_ABOUT "Prime Calculator Ver. 3\012\012\
+  IDS_JA_ABOUT "Prime Calculator Ver. 3.1\012\012\
 符号付き 64-bit 整数範囲の自然数に対して素数関連の計算を行います。このソ\フトウェアは MIT License でライセンスされます。"
   IDS_JA_BUILD "ビルド日付: "
   IDS_JA_COPYRIGHT "(C) 2018-2026 watamario15"

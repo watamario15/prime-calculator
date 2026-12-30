@@ -9,20 +9,20 @@
 ## 動作環境
 
 - **Windows XP 以降**
-  - Windows XP, 7, 10, 11 で動作確認済み
+  - Windows 11 まで動作確認済み
   - Windows 2000 でも起動はしますが、64-bit 整数を扱えないため計算処理できません
 - **Windows CE .NET 4.0 以降**
-  - [SHARP Brain PW-SH1](https://jp.sharp/support/dictionary/product/pw-sh1.html) (CE 6.0 with Armv5TEJ CPU), [Sigmarion III](https://www.hpcfactor.com/hardware/devices/141/NTT_Do_Co_Mo/Sigmarion_III) (CE 4.1 with Armv4 CPU), [MobilePro 900](https://www.hpcfactor.com/hardware/devices/134/NEC/MobilePro_900) (CE 4.2 with Armv5TE CPU), [HP t5540](https://www.hpcfactor.com/hardware/devices/254/Hewlett_Packard/t5540) (CE 6.0 R3 with x86 CPU) で動作確認済み
+  - [SHARP Brain](https://jp.sharp/support/dictionary/product/pw-sh1.html) (CE 6.0 with ARMv5TEJ CPU), [Sigmarion III](https://www.hpcfactor.com/hardware/devices/141/NTT_Do_Co_Mo/Sigmarion_III) (CE 4.1 with ARMv4 CPU), [MobilePro 900](https://www.hpcfactor.com/hardware/devices/134/NEC/MobilePro_900) (CE 4.2 with ARMv5TE CPU), [HP t5540](https://www.hpcfactor.com/hardware/devices/254/Hewlett_Packard/t5540) (CE 6.0 R3 with x86 CPU) で動作確認済み
 - **[Wine](https://www.winehq.org/)**
   - macOS や Linux 等で動作させる場合に使用します
-  - macOS では AMD64 版を Rosetta 2 で実行します
+  - Apple silicon では AMD64 版を Rosetta 2 で実行するか、Wine 12 以降で Arm64 版を使用します
 
 SHARP Brain への導入方法は [Brain Wiki](https://brain.fandom.com/ja/wiki/%E3%82%A2%E3%83%97%E3%83%AA%E3%81%AE%E8%B5%B7%E5%8B%95%E6%96%B9%E6%B3%95) を参考にしてください。日本語で使用する場合は電子辞書の日本語化が必要です。
 
 ## 使い方
 
 > [!NOTE]
-> 一部のセキュリティソフトは、署名のない個人開発のソフトウェアをマルウェアと誤判定します。この現象に遭遇した場合は、チェスト等の隔離空間から復元／許可して実行してください。ソフトウェアの安全性に関して心配な場合は、ソースコードを確認して自分でコンパイルすることもできます。
+> 一部のセキュリティソフトは、署名のない個人開発のソフトウェアをマルウェアと誤判定します。この現象に遭遇した場合は、チェスト等の隔離空間から復元／許可して実行してください。ソースコードを確認して自分でコンパイルすることもできます。
 
 [Releases](../../releases) からご使用のコンピュータに合った実行ファイルを取得し、実行します。インストール作業は不要です。アンインストールも、レジストリ等は使用しないので実行ファイルを削除するだけで可能です。
 
@@ -43,7 +43,7 @@ SHARP Brain への導入方法は [Brain Wiki](https://brain.fandom.com/ja/wiki/
   - 環境変数 `PREFIX32`/`PREFIX64`/`PREFIXA32`/`PREFIXA64` を設定し、別のツールチェーンを使うことも可能です
 - [eMbedded Visual C++](evc4)
 - CeGCC via [`src/brain.sh`](src/brain.sh) and [`src/brain.bat`](src/brain.bat)
-  - [CeGCC (GCC 9)](https://github.com/brain-hackers/cegcc-build/releases) に PATH が通っている必要があります
+  - CeGCC [GCC 9](https://github.com/brain-hackers/cegcc-build/releases)/[GCC 12](https://github.com/MaxSignal/cegcc-build/releases) に PATH が通っている必要があります
   - 環境変数 `PREFIX` を設定し、別のツールチェーンを使うことも可能です
 - [Pocket GCC 1.50](https://ux.getuploader.com/brainup2ch/download/37) via [`src/pgcc.bat`](src/pgcc.bat)
   - Windows CE 端末に [Brain Wiki](https://brain.fandom.com/ja/wiki/%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%9F%E3%83%B3%E3%82%B0) 等を参考に PocketGCC 1.50 と DOS 窓 Open を導入し、[`src/pgcc.bat`](src/pgcc.bat) でビルドしてください
@@ -66,7 +66,3 @@ src/
     ├─ app*.ico : Application icon
     └─ app.manifest : Application manifest for desktop platforms
 ```
-
-## 利用許諾条件（ライセンス）
-
-[MIT License](LICENSE) で配布します。当ソフトウェアを利用する際には必ず確認してください。

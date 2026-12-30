@@ -1,0 +1,74 @@
+name: Build
+
+on:
+  push:
+    tags: '*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        type: string
+        required: true
+        description: 'Tag Name to be created'
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  VERSION: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends make mingw-w64
+          mkdir -p "$RUNNER_TEMP/llvm-mingw"
+          gh release download -R mstorsjo/llvm-mingw -p '*-ucrt-ubuntu-*-x86_64.tar.xz' -O "$RUNNER_TEMP/llvm-mingw.tar.xz"
+          tar -xJf "$RUNNER_TEMP/llvm-mingw.tar.xz" -C "$RUNNER_TEMP/llvm-mingw" --strip-components=1
+          gh release download -R brain-hackers/cegcc-build -p 'cegcc-x86_64-*.zip' -O "$RUNNER_TEMP/cegcc.zip"
+          7z x "$RUNNER_TEMP/cegcc.zip" -o/opt
+          echo /opt/cegcc/bin >> "$GITHUB_PATH"
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          cd src
+          PREFIXA32=$RUNNER_TEMP/llvm-mingw/bin/armv7-w64-mingw32- PREFIXA64=$RUNNER_TEMP/llvm-mingw/bin/aarch64-w64-mingw32- ./win.sh
+          ./brain.sh
+
+      - name: Release
+        run: |
+          set -euo pipefail
+          if ! gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release create "$VERSION" --target "$GITHUB_SHA" -d -t "$VERSION" -n "Download appropriate one:
+
+          - \`prime-wce-*.exe\`: Windows CE
+            - Use [\`prime-wce-armv4i.exe\`](../../releases/download/$VERSION/prime-wce-armv4i.exe) or [\`prime-wce-armv5te.exe\`](../../releases/download/$VERSION/prime-wce-armv5te.exe) for Sharp Brain
+            - The ARMv5TE executable is built with CeGCC, and others are built with eVC4 Standard SDK (CE 4.0)
+          - \`prime-win-*.exe\`: Windows Desktop
+            - You must install [Universal CRT](https://www.microsoft.com/en-us/download/details.aspx?id=48234) to use ARM32 binaries on Windows 8.x RT devices, otherwise it should run out-of-the-box
+            - x86 series executables are built with mingw-w64, and Arm series executables are built with llvm-mingw (UCRT)
+
+          ---
+
+          以下から適切なものをダウンロードしてください。
+
+          - \`prime-wce-*.exe\`: Windows CE
+            - SHARP Brain では [\`prime-wce-armv4i.exe\`](../../releases/download/$VERSION/prime-wce-armv4i.exe) または [\`prime-wce-armv5te.exe\`](../../releases/download/$VERSION/prime-wce-armv5te.exe) を使用します
+            - ARMv5TE は CeGCC、それ以外は eVC4 Standard SDK (CE 4.0) でビルドしています
+          - \`prime-win-*.exe\`: Windows Desktop
+            - Windows 8.x RT で ARM32 バイナリを使用する場合は [Universal CRT](https://www.microsoft.com/ja-jp/download/details.aspx?id=48234) のインストールが必要です（それ以外の環境では何もしなくてもそのまま動くはず）
+            - x86 系は mingw-w64、Arm 系は llvm-mingw (UCRT) でビルドしています" src/*.exe
+          else
+            gh release upload "$VERSION" src/*.exe --clobber
+          fi
